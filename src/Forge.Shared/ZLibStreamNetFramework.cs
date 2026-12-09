@@ -24,6 +24,8 @@ namespace System.IO.Compression
                 var cmf = stream.ReadByte(); var flg = stream.ReadByte();
                 if (cmf < 0 || flg < 0 || (cmf & 15) != 8 || ((cmf << 8) + flg) % 31 != 0)
                     throw new InvalidDataException("Invalid zlib header.");
+                if ((flg & 0x20) != 0)
+                    throw new InvalidDataException("Preset zlib dictionaries are not supported.");
                 _deflate = new DeflateStream(stream, CompressionMode.Decompress, true);
             }
             else _deflate = new DeflateStream(stream, CompressionMode.Compress, true);
@@ -44,9 +46,18 @@ namespace System.IO.Compression
         public override long Seek(long o, SeekOrigin so) => throw new NotSupportedException();
         public override void SetLength(long v) => throw new NotSupportedException();
         public override int Read(byte[] b, int o, int c) => _deflate.Read(b, o, c);
+        private void EnsureHeaderWritten()
+        {
+            if (!_wroteHeader)
+            {
+                _baseStream.WriteByte(0x78);
+                _baseStream.WriteByte(0x9c);
+                _wroteHeader = true;
+            }
+        }
         public override void Write(byte[] buffer, int offset, int count)
         {
-            if (!_wroteHeader) { _baseStream.WriteByte(0x78); _baseStream.WriteByte(0x9c); _wroteHeader = true; }
+            EnsureHeaderWritten();
             for (var i = offset; i < offset + count; i++) { _a = (_a + buffer[i]) % 65521; _b = (_b + _a) % 65521; }
             _deflate.Write(buffer, offset, count);
         }
@@ -56,8 +67,12 @@ namespace System.IO.Compression
             {
                 if (disposing)
                 {
+                    if (_mode == CompressionMode.Compress)
+                    {
+                        EnsureHeaderWritten();
+                    }
                     _deflate.Dispose();
-                    if (_mode == CompressionMode.Compress && _wroteHeader)
+                    if (_mode == CompressionMode.Compress)
                     {
                         var v = (_b << 16) | _a;
                         _baseStream.WriteByte((byte)(v >> 24)); _baseStream.WriteByte((byte)(v >> 16));

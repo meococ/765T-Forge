@@ -11,6 +11,16 @@
   UpgradeCode="{A7C3E9F1-B765-4F0A-9E00-000000000000}">
   <CompanyDetails Name="765T" Url="https://github.com/meococ/765T-Forge" />
   <Components>
+    <!-- AutoCAD 2021 = R24.0 / .NET Framework 4.8 -->
+    <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R24.0" SeriesMax="R24.0" />
+    <ComponentEntry
+      AppName="765T-Forge"
+      ModuleName="./Contents/Windows/2021/Forge.Plugin.dll"
+      AppDescription="765T-Forge named-pipe MCP plugin"
+      LoadOnAutoCADStartup="True"
+      LoadOnCommandInvocation="False" />
+  </Components>
+  <Components>
     <!-- AutoCAD 2024 = R24.3 / .NET Framework 4.8 -->
     <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R24.3" SeriesMax="R24.3" />
     <ComponentEntry

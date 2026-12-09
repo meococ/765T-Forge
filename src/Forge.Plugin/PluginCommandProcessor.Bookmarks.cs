@@ -10,6 +10,8 @@ namespace Forge.Plugin;
 // error reports bookmarksApplied:false and the publish still succeeds.
 public sealed partial class PluginCommandProcessor
 {
+#if NETFRAMEWORK
+    /// <summary>Quotes one Windows argv token using CommandLineToArgvW backslash/quote rules.</summary>
     private static string QuoteProcessArgument(string value)
     {
         if (value.Length != 0 && !value.Any(char.IsWhiteSpace) && !value.Contains('"'))
@@ -17,8 +19,43 @@ public sealed partial class PluginCommandProcessor
             return value;
         }
 
-        return "\"" + value.Replace("\"", "\\\"") + "\"";
+        var sb = new StringBuilder(value.Length + 4);
+        sb.Append('"');
+        var backslashes = 0;
+        foreach (var ch in value)
+        {
+            if (ch == '\\')
+            {
+                backslashes++;
+                continue;
+            }
+
+            if (ch == '"')
+            {
+                sb.Append('\\', backslashes * 2 + 1);
+                sb.Append('"');
+                backslashes = 0;
+                continue;
+            }
+
+            if (backslashes > 0)
+            {
+                sb.Append('\\', backslashes);
+                backslashes = 0;
+            }
+
+            sb.Append(ch);
+        }
+
+        if (backslashes > 0)
+        {
+            sb.Append('\\', backslashes * 2);
+        }
+
+        sb.Append('"');
+        return sb.ToString();
     }
+#endif
 
     private sealed record BookmarkPassResult(bool Applied, int Count, string? Engine, string? Error)
     {
@@ -54,10 +91,22 @@ public sealed partial class PluginCommandProcessor
                     RedirectStandardOutput = true,
                     RedirectStandardError = true,
                 };
+#if NETFRAMEWORK
                 var processArgs = PdfBookmarks.ArgumentsFor(candidate)
                     .Concat(new[] { scriptPath, pdfPath, outPath, titlesPath })
                     .Select(QuoteProcessArgument);
                 psi.Arguments = string.Join(" ", processArgs);
+#else
+                foreach (var a in PdfBookmarks.ArgumentsFor(candidate))
+                {
+                    psi.ArgumentList.Add(a);
+                }
+
+                psi.ArgumentList.Add(scriptPath);
+                psi.ArgumentList.Add(pdfPath);
+                psi.ArgumentList.Add(outPath);
+                psi.ArgumentList.Add(titlesPath);
+#endif
 
                 string? stdout;
                 string? stderrTail;

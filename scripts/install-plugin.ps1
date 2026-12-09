@@ -32,7 +32,7 @@
 param(
     [ValidateSet("Debug", "Release")]
     [string] $Configuration = "Release",
-    [ValidateSet("2024", "2025", "2026")]
+    [ValidateSet("2021", "2024", "2025", "2026")]
     [string] $Year = "2026",
     [string] $SourceDir = "",
     [string] $InstallDir = "",
@@ -128,7 +128,7 @@ if (-not $SkipBundle) {
 
     # Remove pre-multi-year flat payloads from older installers. PackageContents.xml now
     # resolves only Contents\Windows\<Year>, but stale root DLLs make troubleshooting ambiguous.
-    $yearFolderNames = @("2024", "2025", "2026")
+    $yearFolderNames = @("2021", "2024", "2025", "2026")
     Get-ChildItem -LiteralPath $bundleWinRoot -Force -ErrorAction SilentlyContinue |
         Where-Object { $yearFolderNames -notcontains $_.Name } |
         Remove-Item -Recurse -Force

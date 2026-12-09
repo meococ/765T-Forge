@@ -126,7 +126,11 @@ public sealed record ForgeEnvironment
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "765T-Forge",
                 "audit")),
-            AutoCadRoot = Get("AUTOCAD_2026_ROOT", DefaultAutoCadRoot()),
+            AutoCadRoot = FirstNonEmpty(
+                GetOptional("AUTOCAD_2026_ROOT"),
+                GetOptional("AUTOCAD_2025_ROOT"),
+                GetOptional("AUTOCAD_2024_ROOT"),
+                GetOptional("AUTOCAD_2021_ROOT")) ?? DefaultAutoCadRoot(),
             EnableUnsafeOps = bool.TryParse(Environment.GetEnvironmentVariable("FORGE_ENABLE_UNSAFE_OPS"), out var unsafeOps) && unsafeOps,
             PluginConnectTimeoutSeconds = int.TryParse(Environment.GetEnvironmentVariable("FORGE_PLUGIN_CONNECT_TIMEOUT_SECONDS"), out var connectTimeout)
                 ? ForgeCompat.Clamp(connectTimeout, 1, 120)
@@ -140,8 +144,13 @@ public sealed record ForgeEnvironment
 
     private static string Get(string name, string fallback)
     {
+        return GetOptional(name) ?? fallback;
+    }
+
+    private static string? GetOptional(string name)
+    {
         var value = Environment.GetEnvironmentVariable(name);
-        return string.IsNullOrWhiteSpace(value) ? fallback : Environment.ExpandEnvironmentVariables(value);
+        return string.IsNullOrWhiteSpace(value) ? null : Environment.ExpandEnvironmentVariables(value);
     }
 
     private static string? FirstNonEmpty(params string?[] values)

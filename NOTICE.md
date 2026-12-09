@@ -8,13 +8,13 @@ AutoCAD®, ObjectARX®, Autodesk®, and related names are trademarks or register
 
 ## No redistribution of Autodesk binaries
 
-This repository does **not** redistribute Autodesk proprietary assemblies (for example `AcCoreMgd.dll`, `AcDbMgd.dll`, `AcMgd.dll`, or other AutoCAD runtime components). Plugin projects reference those assemblies from a local AutoCAD installation via `AUTOCAD_2026_ROOT` (or the default install path).
+This repository does **not** redistribute Autodesk proprietary assemblies (for example `AcCoreMgd.dll`, `AcDbMgd.dll`, `AcMgd.dll`, or other AutoCAD runtime components). Plugin projects reference those assemblies from a local AutoCAD installation via `AUTOCAD_<YEAR>_ROOT` / `AUTOCAD_2026_ROOT` (or the default install path).
 
 Do not commit, package, or publish Autodesk DLLs with Forge releases.
 
 ## Licensed AutoCAD required
 
-To run the AutoCAD plugin and live MCP tools that talk to a drawing session, you need a **licensed installation of AutoCAD 2025 or 2026** (or a compatible Autodesk product that provides the referenced APIs) on Windows.
+To run the AutoCAD plugin and live MCP tools that talk to a drawing session, you need a **licensed installation of AutoCAD 2021, 2024, 2025, or 2026** (or a compatible Autodesk product that provides the referenced APIs) on Windows.
 
 The MCP server (`Forge.Server`) and unit tests can build and run without AutoCAD when using `765T-Forge.ServerOnly.slnf`. Headless script execution via AccoreConsole also requires a local AutoCAD install that provides `accoreconsole.exe`.
 

@@ -1,17 +1,20 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework Condition="'$(ForgeTargetYear)' == '2024'">net48</TargetFramework>
-    <TargetFramework Condition="'$(ForgeTargetYear)' != '2024'">net8.0-windows</TargetFramework>
+    <!-- Job wave C2: the year this build targets, stamped as assembly
+         metadata; build-plugin.ps1 -Year feeds it. The plugin refuses dispatch on a
+         host of another year (HostYearPolicy) until that pair is proven. -->
+    <ForgeTargetYear Condition="'$(ForgeTargetYear)' == ''">2026</ForgeTargetYear>
+    <_IsNetFrameworkAutoCad Condition="'$(ForgeTargetYear)' == '2021' Or '$(ForgeTargetYear)' == '2024'">true</_IsNetFrameworkAutoCad>
+    <TargetFramework Condition="'$(_IsNetFrameworkAutoCad)' == 'true'">net48</TargetFramework>
+    <TargetFramework Condition="'$(_IsNetFrameworkAutoCad)' != 'true'">net8.0-windows</TargetFramework>
+    <!-- Keep net48 restore lock state under obj\ so it never overwrites the checked-in net8.0-windows packages.lock.json. -->
+    <NuGetLockFilePath Condition="'$(TargetFramework)' == 'net48'">obj\packages.net48.lock.json</NuGetLockFilePath>
     <LangVersion>latest</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     <AutoCadRoot Condition="'$(AUTOCAD_2026_ROOT)' != ''">$(AUTOCAD_2026_ROOT)</AutoCadRoot>
     <AutoCadRoot Condition="'$(AutoCadRoot)' == ''">C:\Program Files\Autodesk\AutoCAD 2026</AutoCadRoot>
-    <!-- Job wave C2: the year this build targets, stamped as assembly
-         metadata; build-plugin.ps1 -Year feeds it. The plugin refuses dispatch on a
-         host of another year (HostYearPolicy) until that pair is proven. -->
-    <ForgeTargetYear Condition="'$(ForgeTargetYear)' == ''">2026</ForgeTargetYear>
     <!-- Dev side-by-side NETLOAD: -p:DevAsmSuffix=.Dev renames the assembly so a dev build
          can load next to an autoloaded deploy bundle (same simple name would just resolve to
          the already-loaded deployed copy). Forge.Shared gets the same suffix via its csproj. -->
@@ -28,7 +31,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Scripting" />
-    <PackageReference Include="System.IO.Pipes.AccessControl" />
+    <PackageReference Include="System.IO.Pipes.AccessControl" Condition="'$(TargetFramework)' != 'net48'" />
     <PackageReference Include="System.Drawing.Common" Condition="'$(TargetFramework)' != 'net48'" />
     <Reference Include="System.Drawing" Condition="'$(TargetFramework)' == 'net48'" />
   </ItemGroup>

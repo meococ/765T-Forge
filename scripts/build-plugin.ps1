@@ -15,7 +15,7 @@
 param(
     [ValidateSet("Debug", "Release")]
     [string] $Configuration = "Release",
-    [ValidateSet("2024", "2025", "2026")]
+    [ValidateSet("2021", "2024", "2025", "2026")]
     [string] $Year = "2026",
     [string] $OutDir = ""
 )
@@ -44,7 +44,8 @@ $prevAcadEnv = $env:AUTOCAD_2026_ROOT
 try {
     $env:AUTOCAD_2026_ROOT = $acad
     if (-not (Test-Path (Join-Path $acad "AcCoreMgd.dll"))) {
-        Write-Error "AUTOCAD_ROOT_MISSING: AcCoreMgd.dll not found under $yearEnvName/AUTOCAD_2026_ROOT=$acad (year $Year)."
+        $envHint = if ($Year -eq "2026") { "$yearEnvName/AUTOCAD_2026_ROOT" } else { $yearEnvName }
+        Write-Error "AUTOCAD_ROOT_MISSING: AcCoreMgd.dll not found under $envHint=$acad (year $Year)."
         exit 2
     }
 

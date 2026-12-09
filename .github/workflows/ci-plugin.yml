@@ -1,6 +1,7 @@
 name: CI Plugin (self-hosted)
 
-# Requires a self-hosted Windows runner with AutoCAD 2024 and 2026 reference assemblies.
+# Requires a self-hosted Windows runner with AutoCAD 2024 and 2026 reference assemblies
+# (and optionally AutoCAD 2021 / 2025 when installed or configured via AUTOCAD_<YEAR>_ROOT).
 # AUTOCAD_<YEAR>_ROOT is optional if the year's default root exists (build-plugin.ps1 -Year).
 # Do not enable on GitHub-hosted runners.
 
@@ -9,6 +10,8 @@ on:
   push:
     branches: [main, master]
     paths:
+      - "build/AutoCadYears.props"
+      - "plugin-bundle/765T-Forge.bundle/PackageContents.xml"
       - "src/Forge.Plugin/**"
       - "src/Forge.Shared/**"
       - "scripts/build-plugin.ps1"
@@ -17,6 +20,8 @@ on:
   pull_request:
     branches: [main, master]
     paths:
+      - "build/AutoCadYears.props"
+      - "plugin-bundle/765T-Forge.bundle/PackageContents.xml"
       - "src/Forge.Plugin/**"
       - "src/Forge.Shared/**"
       - "scripts/build-plugin.ps1"
@@ -44,10 +49,36 @@ jobs:
         with:
           global-json-file: global.json
 
+      - name: Detect available AutoCAD years
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
+        run: |
+          [xml] $props = Get-Content ".\build\AutoCadYears.props"
+          $requiredYears = @("2024", "2026")
+          $optionalYears = @("2021", "2025")
+          $selected = New-Object System.Collections.Generic.List[string]
+          foreach ($year in @("2021", "2024", "2025", "2026")) {
+            if ($requiredYears -contains $year) {
+              $selected.Add($year)
+              continue
+            }
+            $envRoot = (Get-Item -Path "Env:AUTOCAD_${year}_ROOT" -ErrorAction SilentlyContinue).Value
+            $defaultRoot = $props.Project.PropertyGroup."AutoCadRoot$year"
+            $root = if ($envRoot) { $envRoot } else { $defaultRoot }
+            if ($root -and (Test-Path (Join-Path $root "AcCoreMgd.dll"))) {
+              Write-Host "Detected optional AutoCAD $year references at $root"
+              $selected.Add($year)
+            } else {
+              Write-Host "Skipping optional AutoCAD $year (AcCoreMgd.dll not found at $root)"
+            }
+          }
+          $csv = $selected -join ","
+          Write-Host "Plugin years for this CI run: $csv"
+          "FORGE_CI_PLUGIN_YEARS=$csv" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
       - name: Build plugin
         shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
         run: |
-          foreach ($year in @("2024", "2026")) {
+          foreach ($year in ($env:FORGE_CI_PLUGIN_YEARS -split ",")) {
             .\scripts\build-plugin.ps1 -Configuration Release -Year $year
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
@@ -55,7 +86,7 @@ jobs:
       - name: Pack plugin zip
         shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
         run: |
-          .\scripts\pack-release.ps1 -Configuration Release -PluginYears 2024,2026
+          .\scripts\pack-release.ps1 -Configuration Release -PluginYears $env:FORGE_CI_PLUGIN_YEARS
           # pack-release also publishes server; upload plugin zip only here
 
       - name: Upload plugin artifact

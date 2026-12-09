@@ -14,7 +14,7 @@
 param(
     [ValidateSet("Debug", "Release")]
     [string] $Configuration = "Release",
-    [ValidateSet("2024", "2025", "2026")]
+    [ValidateSet("2021", "2024", "2025", "2026")]
     [string] $Year = "2026",
     [string[]] $PluginYears = @(),
     [switch] $SkipPlugin
@@ -51,10 +51,10 @@ if (-not $SkipPlugin) {
     $yearsToPack = if ($PluginYears.Count -gt 0) {
         @($PluginYears | ForEach-Object { $_ -split "," } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
     } else { @($Year) }
-    $validPluginYears = @("2024", "2025", "2026")
+    $validPluginYears = @("2021", "2024", "2025", "2026")
     $invalidPluginYears = @($yearsToPack | Where-Object { $validPluginYears -notcontains $_ })
     if ($invalidPluginYears.Count -gt 0) {
-        throw "Invalid PluginYears value(s): $($invalidPluginYears -join ', '). Valid values: 2024, 2025, 2026."
+        throw "Invalid PluginYears value(s): $($invalidPluginYears -join ', '). Valid values: 2021, 2024, 2025, 2026."
     }
     $useYearFolders = $yearsToPack.Count -gt 1
     if (Test-Path $pluginOut) { Remove-Item $pluginOut -Recurse -Force }

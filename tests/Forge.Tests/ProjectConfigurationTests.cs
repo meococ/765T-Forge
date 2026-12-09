@@ -48,13 +48,46 @@ public sealed class ProjectConfigurationTests
         var root = RepoRoot();
         var bundleXml = File.ReadAllText(Path.Combine(root, "plugin-bundle", "765T-Forge.bundle", "PackageContents.xml"));
 
+        Assert.Contains("SeriesMin=\"R24.0\"", bundleXml);
         Assert.Contains("SeriesMin=\"R24.3\"", bundleXml);
         Assert.Contains("SeriesMin=\"R25.0\"", bundleXml);
         Assert.Contains("SeriesMin=\"R25.1\"", bundleXml);
+        Assert.Contains("./Contents/Windows/2021/Forge.Plugin.dll", bundleXml);
         Assert.Contains("./Contents/Windows/2024/Forge.Plugin.dll", bundleXml);
         Assert.Contains("./Contents/Windows/2025/Forge.Plugin.dll", bundleXml);
         Assert.Contains("./Contents/Windows/2026/Forge.Plugin.dll", bundleXml);
         Assert.DoesNotContain("./Contents/Windows/Forge.Plugin.dll", bundleXml);
+    }
+
+    [Fact]
+    public void SupportedAutoCadYearsStayInSyncAcrossPropsProjectsAndScripts()
+    {
+        var root = RepoRoot();
+        var yearsProps = XDocument.Load(Path.Combine(root, "build", "AutoCadYears.props"));
+        var expectedYears = new[] { "2021", "2024", "2025", "2026" };
+
+        foreach (var year in expectedYears)
+        {
+            Assert.NotNull(yearsProps.Descendants($"AutoCadRoot{year}").SingleOrDefault());
+        }
+
+        var pluginProj = File.ReadAllText(Path.Combine(root, "src", "Forge.Plugin", "Forge.Plugin.csproj"));
+        var sharedProj = File.ReadAllText(Path.Combine(root, "src", "Forge.Shared", "Forge.Shared.csproj"));
+        foreach (var proj in new[] { pluginProj, sharedProj })
+        {
+            Assert.Contains("'$(ForgeTargetYear)' == '2021'", proj);
+            Assert.Contains("'$(ForgeTargetYear)' == '2024'", proj);
+            Assert.Contains("<NuGetLockFilePath Condition=\"'$(TargetFramework)' == 'net48'\">obj\\packages.net48.lock.json</NuGetLockFilePath>", proj);
+        }
+
+        foreach (var scriptName in new[] { "build-plugin.ps1", "install-plugin.ps1", "pack-release.ps1" })
+        {
+            var scriptText = File.ReadAllText(Path.Combine(root, "scripts", scriptName));
+            foreach (var year in expectedYears)
+            {
+                Assert.Contains($"\"{year}\"", scriptText);
+            }
+        }
     }
 
     [Fact]

@@ -24,6 +24,7 @@ public static class HostYearPolicy
     /// </summary>
     private static readonly (string Prefix, int Year)[] VersionTable =
     {
+        ("24.0", 2021),
         ("24.3", 2024),
         ("25.0", 2025),
         ("25.1", 2026),

@@ -108,6 +108,41 @@ public sealed class EnvironmentAndQaTests
         Assert.DoesNotContain("%LOCALAPPDATA%", env.AuditDirectory, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public void EnvironmentHonoursPerYearAutoCadRootOverridesInPriorityOrder()
+    {
+        var env2021Only = ForgeEnvironmentFromProcessWith(
+            ("AUTOCAD_2026_ROOT", null),
+            ("AUTOCAD_2025_ROOT", null),
+            ("AUTOCAD_2024_ROOT", null),
+            ("AUTOCAD_2021_ROOT", @"D:\Custom\AutoCAD 2021"));
+        Assert.Equal(@"D:\Custom\AutoCAD 2021", env2021Only.AutoCadRoot);
+
+        var env2026Wins = ForgeEnvironmentFromProcessWith(
+            ("AUTOCAD_2026_ROOT", @"D:\Custom\AutoCAD 2026"),
+            ("AUTOCAD_2025_ROOT", null),
+            ("AUTOCAD_2024_ROOT", @"D:\Custom\AutoCAD 2024"),
+            ("AUTOCAD_2021_ROOT", @"D:\Custom\AutoCAD 2021"));
+        Assert.Equal(@"D:\Custom\AutoCAD 2026", env2026Wins.AutoCadRoot);
+    }
+
+    [Fact]
+    public void ForgeCompatHelpersGuardEdgeCases()
+    {
+        Assert.True(ForgeCompat.IsPathFullyQualified(@"C:\drawings\plan.dwg"));
+        Assert.True(ForgeCompat.IsPathFullyQualified(@"\\server\share\plan.dwg"));
+        Assert.False(ForgeCompat.IsPathFullyQualified(@"C:plan.dwg"));
+        Assert.False(ForgeCompat.IsPathFullyQualified(@"\drawings\plan.dwg"));
+        Assert.False(ForgeCompat.IsPathFullyQualified(@"/drawings/plan.dwg"));
+        Assert.False(ForgeCompat.IsPathFullyQualified(@""));
+
+        Assert.Throws<ArgumentException>(() => ForgeCompat.Replace("abc", "", "x", StringComparison.Ordinal));
+        Assert.Equal("A-B-A", ForgeCompat.Replace("a-B-a", "a", "A", StringComparison.OrdinalIgnoreCase));
+        Assert.True(ForgeCompat.TickCount64() > 0);
+        Assert.True(ForgeCompat.FixedTimeEquals(new byte[] { 1, 2, 3 }, new byte[] { 1, 2, 3 }));
+        Assert.False(ForgeCompat.FixedTimeEquals(new byte[] { 1, 2, 3 }, new byte[] { 1, 2, 4 }));
+    }
+
     private static ForgeEnvironment ForgeEnvironmentFromProcessWith(params (string Name, string? Value)[] variables)
     {
         // FromProcess fails closed without a token; the dev escape hatch keeps the test

@@ -23,13 +23,15 @@ Kết quả đo trên chính codebase này: 32 lần chạy agent (mỗi lần m
 
 | AutoCAD | Trạng thái |
 |---------|-----------|
+| 2021 | **Đã hỗ trợ target (`net48` / R24.0), chưa test trực tiếp**: dùng chung bản build `.NET Framework 4.8`; build với AutoCAD 2021 (hoặc ObjectARX 2021 SDK qua `AUTOCAD_2021_ROOT`) |
+| 2024 | **Đã smoke-test Core Console**: bản `net48` NETLOAD được, mở named pipe và trả lời `MCP_STATUS` |
 | 2025 | **Đã test trực tiếp** trên AutoCAD 2025 đang chạy |
 | 2026 | **Build được, chưa test trực tiếp**: biên dịch được với thư viện managed của 2026, chưa chạy thử trong AutoCAD 2026 |
 
 ## Yêu cầu
 
 - Windows + .NET 8 SDK
-- AutoCAD 2025 (đã test) hoặc 2026 (build được) để chạy plugin và các tool cần AutoCAD
+- AutoCAD 2021, 2024, 2025 hoặc 2026 để chạy plugin và các tool cần AutoCAD (2021 và 2024 dùng bản build `net48`)
 - `FORGE_AUTOCAD_TOKEN` (hoặc `MCP_AUTOCAD_TOKEN`): **bắt buộc**, không có token mặc định cho môi trường làm việc thật
 
 ## Cài đặt nhanh
@@ -37,8 +39,9 @@ Kết quả đo trên chính codebase này: 32 lần chạy agent (mỗi lần m
 ### 1. Build và cài plugin (trên máy có AutoCAD)
 
 ```powershell
-.\scripts\build-plugin.ps1 -Configuration Release -Year 2025
-.\scripts\install-plugin.ps1 -Configuration Release -Year 2025 -SkipBuild
+.\scripts\build-plugin.ps1 -Configuration Release -Year 2026
+.\scripts\install-plugin.ps1 -Configuration Release -Year 2026 -SkipBuild
+# lặp lại với -Year 2021, -Year 2024 và/hoặc -Year 2025 trên máy cài các bản AutoCAD đó
 ```
 
 Thư mục cài mặc định: `%LOCALAPPDATA%\765T-Forge\plugin\<Year>\Forge.Plugin.dll`.
@@ -50,7 +53,7 @@ Sau đó:
 3. `NETLOAD` file DLL đã cài, rồi chạy lệnh `MCP_STATUS` trong AutoCAD.
 4. Từ MCP client, gọi `forge_system_health`; trường `pipe` phải trùng với tên pipe đã cấu hình.
 
-**Hoặc dùng Autoloader:** chép `plugin-bundle/765T-Forge.bundle` vào `%APPDATA%\Autodesk\ApplicationPlugins` (cho từng user, nên dùng) hoặc `%PROGRAMFILES%\Autodesk\ApplicationPlugins` (cho cả máy, cần quyền admin). Trên 2026 không nên dùng `%PROGRAMDATA%` vì Autodesk đã siết việc tự nạp plugin từ thư mục này. Mỗi năm AutoCAD cần build và bundle riêng: 2025 = Series R25.0, 2026 = R25.1.
+**Hoặc dùng Autoloader:** chép `plugin-bundle/765T-Forge.bundle` vào `%APPDATA%\Autodesk\ApplicationPlugins` (cho từng user, nên dùng) hoặc `%PROGRAMFILES%\Autodesk\ApplicationPlugins` (cho cả máy, cần quyền admin). Trên 2026 không nên dùng `%PROGRAMDATA%` vì Autodesk đã siết việc tự nạp plugin từ thư mục này. Bundle hỗ trợ nhiều năm song song: 2021 = Series R24.0 (`net48`), 2024 = R24.3 (`net48`), 2025 = R25.0 (`net8`), 2026 = R25.1 (`net8`), với payload đặt tại `Contents\Windows\<Year>`.
 
 **Bản phát hành:** runner của GitHub không có AutoCAD nên CI chỉ build được zip **server**; zip plugin được build trên máy có AutoCAD rồi đính kèm vào cùng bản phát hành. Muốn dùng được cần tải cả `765T-Forge.Server-win-x64.zip` và `765T-Forge.Plugin.zip`.
 
@@ -98,7 +101,7 @@ Luôn ghi rõ version; không dùng `@latest`.
 | `FORGE_DEV_ALLOW_DEFAULT_TOKEN` | Chỉ dùng khi phát triển (`true` → dùng token mặc định, không an toàn); không dùng trên máy làm việc thật |
 | `FORGE_PIPE_NAME` | Mặc định `765T.Forge.AutoCAD` |
 | `FORGE_BACKUP_DIR` / `FORGE_AUDIT_DIR` | Mặc định nằm trong `%LOCALAPPDATA%\765T-Forge\` |
-| `AUTOCAD_2026_ROOT` | Đường dẫn cài AutoCAD (dùng cho reference của plugin và accoreconsole) |
+| `AUTOCAD_<YEAR>_ROOT` / `AUTOCAD_2026_ROOT` | Đường dẫn cài AutoCAD theo từng năm (dùng cho reference của plugin và accoreconsole; server ưu tiên `2026` → `2025` → `2024` → `2021`) |
 | `FORGE_ENABLE_UNSAFE_OPS` | Bật `forge_exec_dotnet`; mỗi lần gọi vẫn phải xác nhận thêm |
 | `FORGE_PLUGIN_RESPONSE_TIMEOUT_SECONDS` | Mặc định `120`; watchdog của plugin (`plugin_request_timeout`) dừng ở mức timeout − 5 giây |
 | `FORGE_PLUGIN_CONNECT_TIMEOUT_SECONDS` | Mặc định `10` (giới hạn 1–120) |
@@ -153,7 +156,7 @@ dotnet build   .\765T-Forge.ServerOnly.slnf --no-restore
 dotnet test    .\765T-Forge.ServerOnly.slnf --no-build
 ```
 
-Solution đầy đủ (cần thư viện của AutoCAD; dùng `AUTOCAD_2026_ROOT` để đổi đường dẫn mặc định):
+Solution đầy đủ (cần thư viện của AutoCAD; `AUTOCAD_<YEAR>_ROOT` đổi đường dẫn theo từng năm, `AUTOCAD_2026_ROOT` là biến mặc định cho 2026):
 
 ```powershell
 dotnet build .\765T-Forge.sln

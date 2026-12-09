@@ -98,10 +98,32 @@ public sealed class Plugin : IExtensionApplication
     }
 #endif
 
+    [ThreadStatic]
+    private static HashSet<string>? _resolvingAssemblies;
+
     private static Assembly? ResolveAppDomainAssembly(object? sender, ResolveEventArgs args)
     {
-        var candidate = ResolvePluginAssemblyPath(new AssemblyName(args.Name));
-        return candidate is null ? null : Assembly.LoadFrom(candidate);
+        var requested = new AssemblyName(args.Name);
+        if (string.IsNullOrWhiteSpace(requested.Name))
+        {
+            return null;
+        }
+
+        _resolvingAssemblies ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (!_resolvingAssemblies.Add(requested.Name))
+        {
+            return null;
+        }
+
+        try
+        {
+            var candidate = ResolvePluginAssemblyPath(requested);
+            return candidate is null ? null : Assembly.LoadFrom(candidate);
+        }
+        finally
+        {
+            _resolvingAssemblies.Remove(requested.Name);
+        }
     }
 
     private static void WriteMessage(string message)

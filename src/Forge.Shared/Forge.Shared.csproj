@@ -1,8 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework Condition="'$(ForgeTargetYear)' == '2024'">net48</TargetFramework>
-    <TargetFramework Condition="'$(ForgeTargetYear)' != '2024'">net8.0</TargetFramework>
+    <_IsNetFrameworkAutoCad Condition="'$(ForgeTargetYear)' == '2021' Or '$(ForgeTargetYear)' == '2024'">true</_IsNetFrameworkAutoCad>
+    <TargetFramework Condition="'$(_IsNetFrameworkAutoCad)' == 'true'">net48</TargetFramework>
+    <TargetFramework Condition="'$(_IsNetFrameworkAutoCad)' != 'true'">net8.0</TargetFramework>
+    <!-- Keep net48 restore lock state under obj\ so it never overwrites the checked-in net8.0 packages.lock.json. -->
+    <NuGetLockFilePath Condition="'$(TargetFramework)' == 'net48'">obj\packages.net48.lock.json</NuGetLockFilePath>
     <LangVersion>latest</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>

@@ -765,13 +765,24 @@ public sealed class NamedPipePluginServer : IDisposable
         var buf = new char[4096];
         while (true)
         {
+#if NETFRAMEWORK
             var readTask = reader.ReadAsync(buf, 0, buf.Length);
-            var completed = await Task.WhenAny(readTask, Task.Delay(Timeout.Infinite, cancellationToken)).ConfigureAwait(false);
-            if (!ReferenceEquals(completed, readTask))
+            int n;
+            using (var delayCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
             {
-                throw new OperationCanceledException(cancellationToken);
+                var delayTask = Task.Delay(Timeout.Infinite, delayCts.Token);
+                var completed = await Task.WhenAny(readTask, delayTask).ConfigureAwait(false);
+                delayCts.Cancel();
+                if (!ReferenceEquals(completed, readTask))
+                {
+                    throw new OperationCanceledException(cancellationToken);
+                }
             }
-            var n = readTask.Result;
+
+            n = await readTask.ConfigureAwait(false);
+#else
+            var n = await reader.ReadAsync(buf.AsMemory(0, buf.Length), cancellationToken).ConfigureAwait(false);
+#endif
             if (n == 0)
             {
                 return sb.Length == 0 ? null : sb.ToString();
